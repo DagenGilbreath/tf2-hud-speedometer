@@ -132,6 +132,15 @@ $five 5.0
 $six 6.0
 $seven 7.0
 $eight 8.0
+$moved 0.0
+$movedat 0.0
+$clockms 0.0
+$idle 0.0
+$repeat 0.0
+$repeatlimit 60.0 // ms without movement before believing you really stopped
+$lastguess 0.0
+$lastdt 0.005
+$lastposz2 0.0
 $lastnow 0.0
 $faded 0.0
 $trend 0.0
@@ -249,6 +258,11 @@ SelectFirstIfNonZero
 "srcVar1" "$playerspeed2"
 "srcVar2" "$one"
 "resultVar" "$playerspeed2"
+}
+Equals // Distance moved since the last draw
+{
+"srcVar1" "$distmovesumtemp"
+"resultVar" "$moved"
 }
 SelectFirstIfNonZero
 {
@@ -566,6 +580,94 @@ Clamp
 "min" "$zero"
 "max" "$playerspeed"
 "resultVar" "$guessholder"
+}
+LinearRamp // Sometimes this is drawn again before your position updates, which would read as 0. Reuse the last reading then
+{
+"rate" "1000"
+"initialValue" "0"
+"resultVar" "$clockms"
+}
+LessOrEqual
+{
+"lessEqualVar" "$movedat"
+"greaterVar" "$clockms"
+"srcVar1" "$moved"
+"srcVar2" "$tiny"
+"resultVar" "$movedat"
+}
+Subtract
+{
+"srcVar1" "$clockms"
+"srcVar2" "$movedat"
+"resultVar" "$idle"
+}
+Abs
+{
+"srcVar1" "$idle"
+"resultVar" "$idle"
+}
+LessOrEqual
+{
+"lessEqualVar" "$one"
+"greaterVar" "$zero"
+"srcVar1" "$moved"
+"srcVar2" "$tiny"
+"resultVar" "$repeat"
+}
+LessOrEqual
+{
+"lessEqualVar" "$repeat"
+"greaterVar" "$zero"
+"srcVar1" "$idle"
+"srcVar2" "$repeatlimit"
+"resultVar" "$repeat"
+}
+LessOrEqual
+{
+"lessEqualVar" "$zero"
+"greaterVar" "$repeat"
+"srcVar1" "$playerspeed"
+"srcVar2" "$one"
+"resultVar" "$repeat"
+}
+LessOrEqual
+{
+"lessEqualVar" "$guessholder"
+"greaterVar" "$lastguess"
+"srcVar1" "$repeat"
+"srcVar2" "$half"
+"resultVar" "$guessholder"
+}
+Equals
+{
+"srcVar1" "$guessholder"
+"resultVar" "$lastguess"
+}
+LessOrEqual
+{
+"lessEqualVar" "$dt"
+"greaterVar" "$lastdt"
+"srcVar1" "$repeat"
+"srcVar2" "$half"
+"resultVar" "$dt"
+}
+Equals
+{
+"srcVar1" "$dt"
+"resultVar" "$lastdt"
+}
+LessOrEqual
+{
+"lessEqualVar" "$posz2"
+"greaterVar" "$lastposz2"
+"srcVar1" "$repeat"
+"srcVar2" "$half"
+"resultVar" "$posz2"
+}
+Equals
+{
+"srcVar1" "$posz2"
+"resultVar" "$lastposz2"
 }
 LinearRamp // Refresh a fixed number of times per second, at any frame rate
 {
