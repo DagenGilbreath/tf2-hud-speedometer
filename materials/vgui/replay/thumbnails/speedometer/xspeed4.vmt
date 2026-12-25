@@ -39,7 +39,7 @@ $tiny 0.0001
 $timersumtemp 0
 $timersum 0
 $timeravg 0
-$maxfpsdiv3 20
+$maxfpsdiv3 10
 $playerspeed .0
 $playerspeed2 .0
 $frametime .0
