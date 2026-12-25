@@ -32,6 +32,7 @@ $lastclock 0.0
 $clockdiff 0.0
 $airhold 25 // ignore changes up to 5 hu/s in the air (5 x 5)
 $jumplimit 625 // changes over 25 hu/s count as sudden (25 x 25)
+$waitlimit 400 // keep timing until the change is under 20 hu/s (20 x 20), so one near $jumplimit cannot restart the wait
 $jumpwait 441 // show a doubtful sudden change after 21 ms (21 x 21)
 $dttrust 0.01 // frame time may be off by 10% (0.1 x 0.1)
 $sizetrust 0.0225 // sudden changes under 15% are doubtful (0.15 x 0.15)
@@ -586,7 +587,7 @@ LessOrEqual
 "lessEqualVar" "$zero"
 "greaterVar" "$one"
 "srcVar1" "$change"
-"srcVar2" "$jumplimit"
+"srcVar2" "$waitlimit"
 "resultVar" "$waiting"
 }
 Subtract
