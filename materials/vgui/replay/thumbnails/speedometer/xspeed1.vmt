@@ -4,6 +4,46 @@
 "$translucent" 1
 "$ignorez" 1
 
+$colormode 1 // 0 = off, 1 = linear
+$rocketspeed 0 // Soldier only: show when you match the speed of your rockets, instead of $colormode. 0 = off, 1 = on. Needs the class configs
+$stickyspeed 0 // Demoman only: the same for uncharged stickies
+$flash 1 // flash when gaining or losing speed, in any mode. 0 = off, 1 = on
+$offcolor "[1 1 1]" // mode 0
+$slowcolor "[1 1 1]" // mode 1: color at running speed or below
+$fastcolor "[0.2 1 0.2]" // mode 1: color at the bhop limit
+$breakcolor "[0.25 0.45 1]" // mode 1: color at $breakspeed
+$maxcolor "[0.75 0.3 1]" // mode 1: color at $topspeed
+$slowspeed 240.0 // running speed, used until a class config sends its class
+$scoutspeed 400.0
+$soldierspeed 240.0
+$pyrospeed 300.0
+$demospeed 280.0
+$heavyspeed 230.0
+$engineerspeed 300.0
+$medicspeed 320.0
+$sniperspeed 300.0
+$spyspeed 320.0
+$bhoplimit 1.2 // $fastcolor is reached at this many times running speed
+$breakspeed 1200.0
+$topspeed 3500.0
+$lowcolor "[1 1 1]" // rocket and sticky speed: color outside the range
+$nearcolor "[0.094 0.588 0.827]" // rocket and sticky speed: color when close
+$goodcolor "[0.478 0.933 0.478]" // rocket and sticky speed: color when moving about as fast as your rockets (1100) or uncharged stickies (900)
+$rocketnearstart 850.0
+$rocketgoodstart 1050.0
+$rocketgoodend 1150.0
+$rocketnearend 1350.0
+$stickynearstart 700.0
+$stickygoodstart 860.0
+$stickygoodend 910.0
+$stickynearend 1200.0
+$gaincolor "[0.2 0.9 1]" // flash when gaining speed
+$losscolor "[1 0.35 0.35]" // flash when losing speed
+$flashchange 40.0 // change in hu/s that gives a full flash
+$flashfade 200.0 // how fast the flash fades, in ms
+$flashdead 0.2 // ignore small wobbles, under 20% of $flashchange
+$flashscale 1.25 // 1 / (1 - $flashdead)
+
 $speed "0"
 $speed_int "0"
 
@@ -67,6 +107,40 @@ $pastposZ .0
 $currentposZ .0
 $subposZ .0
 $hd2 .0
+$lastspeed 0.0
+$gained 0.0
+$part 0.0
+$span 0.0
+$fastspeed 288.0
+$cheapwaterstartdistance 0.0
+$cheapwaterenddistance 0.0
+$signal 0.0
+$switches 0.0
+$class 0.0
+$runspeed 240.0
+$projectile 0.0
+$nearstart 0.0
+$goodstart 0.0
+$goodend 0.0
+$nearend 0.0
+$signalmax -0.0005
+$thousand 1000.0
+$two 2.0
+$three 3.0
+$four 4.0
+$five 5.0
+$six 6.0
+$seven 7.0
+$eight 8.0
+$lastnow 0.0
+$faded 0.0
+$trend 0.0
+$strength 0.0
+$blend "[0 0 0]"
+$colorstep "[0 0 0]"
+$basecolor "[1 1 1]"
+$rangecolor "[1 1 1]"
+$color "[1 1 1]"
 
 Proxies
 {
@@ -697,6 +771,547 @@ LessOrEqual
 "srcVar1" "$change"
 "srcVar2" "$jumplimit"
 "resultVar" "$speed"
+}
+Subtract // Change in the shown speed
+{
+"srcVar1" "$speed"
+"srcVar2" "$lastspeed"
+"resultVar" "$gained"
+}
+Equals
+{
+"srcVar1" "$speed"
+"resultVar" "$lastspeed"
+}
+WaterLOD // HUD signal, sent by the class configs: r_cheapwaterstart -0.012 is class 2 and switch 1. See the README
+{
+"dummy" "0"
+}
+LessOrEqual // Signals are always negative. Maps only set 0 or more, so ignore those and keep the last signal
+{
+"lessEqualVar" "$cheapwaterstartdistance"
+"greaterVar" "$signal"
+"srcVar1" "$cheapwaterstartdistance"
+"srcVar2" "$signalmax"
+"resultVar" "$signal"
+}
+Abs
+{
+"srcVar1" "$signal"
+"resultVar" "$class"
+}
+Multiply // Thousandths, so that water looks the same whatever is sent
+{
+"srcVar1" "$class"
+"srcVar2" "$thousand"
+"resultVar" "$class"
+}
+Add // Round to the nearest whole number
+{
+"srcVar1" "$class"
+"srcVar2" "$half"
+"resultVar" "$class"
+}
+Int
+{
+"srcVar1" "$class"
+"resultVar" "$class"
+}
+Divide // Class is the last digit
+{
+"srcVar1" "$class"
+"srcVar2" "$const_ten"
+"resultVar" "$switches"
+}
+Int // Everything in front of it: on/off switches
+{
+"srcVar1" "$switches"
+"resultVar" "$switches"
+}
+Multiply
+{
+"srcVar1" "$switches"
+"srcVar2" "$const_ten"
+"resultVar" "$part"
+}
+Subtract
+{
+"srcVar1" "$class"
+"srcVar2" "$part"
+"resultVar" "$class"
+}
+Equals // Running speed for the class
+{
+"srcVar1" "$spyspeed"
+"resultVar" "$runspeed"
+}
+LessOrEqual
+{
+"lessEqualVar" "$sniperspeed"
+"greaterVar" "$runspeed"
+"srcVar1" "$class"
+"srcVar2" "$eight"
+"resultVar" "$runspeed"
+}
+LessOrEqual
+{
+"lessEqualVar" "$medicspeed"
+"greaterVar" "$runspeed"
+"srcVar1" "$class"
+"srcVar2" "$seven"
+"resultVar" "$runspeed"
+}
+LessOrEqual
+{
+"lessEqualVar" "$engineerspeed"
+"greaterVar" "$runspeed"
+"srcVar1" "$class"
+"srcVar2" "$six"
+"resultVar" "$runspeed"
+}
+LessOrEqual
+{
+"lessEqualVar" "$heavyspeed"
+"greaterVar" "$runspeed"
+"srcVar1" "$class"
+"srcVar2" "$five"
+"resultVar" "$runspeed"
+}
+LessOrEqual
+{
+"lessEqualVar" "$demospeed"
+"greaterVar" "$runspeed"
+"srcVar1" "$class"
+"srcVar2" "$four"
+"resultVar" "$runspeed"
+}
+LessOrEqual
+{
+"lessEqualVar" "$pyrospeed"
+"greaterVar" "$runspeed"
+"srcVar1" "$class"
+"srcVar2" "$three"
+"resultVar" "$runspeed"
+}
+LessOrEqual
+{
+"lessEqualVar" "$soldierspeed"
+"greaterVar" "$runspeed"
+"srcVar1" "$class"
+"srcVar2" "$two"
+"resultVar" "$runspeed"
+}
+LessOrEqual
+{
+"lessEqualVar" "$scoutspeed"
+"greaterVar" "$runspeed"
+"srcVar1" "$class"
+"srcVar2" "$one"
+"resultVar" "$runspeed"
+}
+LessOrEqual // No signal yet
+{
+"lessEqualVar" "$slowspeed"
+"greaterVar" "$runspeed"
+"srcVar1" "$class"
+"srcVar2" "$zero"
+"resultVar" "$runspeed"
+}
+Multiply // TF2 limits bhops to 1.2 times running speed
+{
+"srcVar1" "$runspeed"
+"srcVar2" "$bhoplimit"
+"resultVar" "$fastspeed"
+}
+Subtract // Linear mode: $slowcolor up to running speed, then to $fastcolor at $fastspeed
+{
+"srcVar1" "$speed"
+"srcVar2" "$runspeed"
+"resultVar" "$part"
+}
+Subtract
+{
+"srcVar1" "$fastspeed"
+"srcVar2" "$runspeed"
+"resultVar" "$span"
+}
+Divide
+{
+"srcVar1" "$part"
+"srcVar2" "$span"
+"resultVar" "$part"
+}
+Clamp
+{
+"srcVar1" "$part"
+"min" "0"
+"max" "1"
+"resultVar" "$part"
+}
+Subtract
+{
+"srcVar1" "$fastcolor"
+"srcVar2" "$slowcolor"
+"resultVar" "$colorstep"
+}
+Clamp
+{
+"srcVar1" "$zero"
+"min" "$part"
+"max" "$part"
+"resultVar" "$blend"
+}
+Multiply
+{
+"srcVar1" "$colorstep"
+"srcVar2" "$blend"
+"resultVar" "$colorstep"
+}
+Add
+{
+"srcVar1" "$slowcolor"
+"srcVar2" "$colorstep"
+"resultVar" "$basecolor"
+}
+Subtract // then to $breakcolor, up to $breakspeed
+{
+"srcVar1" "$speed"
+"srcVar2" "$fastspeed"
+"resultVar" "$part"
+}
+Subtract
+{
+"srcVar1" "$breakspeed"
+"srcVar2" "$fastspeed"
+"resultVar" "$span"
+}
+Divide
+{
+"srcVar1" "$part"
+"srcVar2" "$span"
+"resultVar" "$part"
+}
+Clamp
+{
+"srcVar1" "$part"
+"min" "0"
+"max" "1"
+"resultVar" "$part"
+}
+Subtract
+{
+"srcVar1" "$breakcolor"
+"srcVar2" "$basecolor"
+"resultVar" "$colorstep"
+}
+Clamp
+{
+"srcVar1" "$zero"
+"min" "$part"
+"max" "$part"
+"resultVar" "$blend"
+}
+Multiply
+{
+"srcVar1" "$colorstep"
+"srcVar2" "$blend"
+"resultVar" "$colorstep"
+}
+Add
+{
+"srcVar1" "$basecolor"
+"srcVar2" "$colorstep"
+"resultVar" "$basecolor"
+}
+Subtract // then to $maxcolor, up to $topspeed
+{
+"srcVar1" "$speed"
+"srcVar2" "$breakspeed"
+"resultVar" "$part"
+}
+Subtract
+{
+"srcVar1" "$topspeed"
+"srcVar2" "$breakspeed"
+"resultVar" "$span"
+}
+Divide
+{
+"srcVar1" "$part"
+"srcVar2" "$span"
+"resultVar" "$part"
+}
+Clamp
+{
+"srcVar1" "$part"
+"min" "0"
+"max" "1"
+"resultVar" "$part"
+}
+Subtract
+{
+"srcVar1" "$maxcolor"
+"srcVar2" "$basecolor"
+"resultVar" "$colorstep"
+}
+Clamp
+{
+"srcVar1" "$zero"
+"min" "$part"
+"max" "$part"
+"resultVar" "$blend"
+}
+Multiply
+{
+"srcVar1" "$colorstep"
+"srcVar2" "$blend"
+"resultVar" "$colorstep"
+}
+Add
+{
+"srcVar1" "$basecolor"
+"srcVar2" "$colorstep"
+"resultVar" "$basecolor"
+}
+Subtract // Demoman uses the sticky ranges, Soldier the rocket ranges
+{
+"srcVar1" "$class"
+"srcVar2" "$four"
+"resultVar" "$part"
+}
+Multiply
+{
+"srcVar1" "$part"
+"srcVar2" "$part"
+"resultVar" "$part"
+}
+LessOrEqual
+{
+"lessEqualVar" "$stickynearstart"
+"greaterVar" "$rocketnearstart"
+"srcVar1" "$part"
+"srcVar2" "$zero"
+"resultVar" "$nearstart"
+}
+LessOrEqual
+{
+"lessEqualVar" "$stickygoodstart"
+"greaterVar" "$rocketgoodstart"
+"srcVar1" "$part"
+"srcVar2" "$zero"
+"resultVar" "$goodstart"
+}
+LessOrEqual
+{
+"lessEqualVar" "$stickygoodend"
+"greaterVar" "$rocketgoodend"
+"srcVar1" "$part"
+"srcVar2" "$zero"
+"resultVar" "$goodend"
+}
+LessOrEqual
+{
+"lessEqualVar" "$stickynearend"
+"greaterVar" "$rocketnearend"
+"srcVar1" "$part"
+"srcVar2" "$zero"
+"resultVar" "$nearend"
+}
+LessOrEqual
+{
+"lessEqualVar" "$stickyspeed"
+"greaterVar" "$zero"
+"srcVar1" "$part"
+"srcVar2" "$zero"
+"resultVar" "$projectile"
+}
+LessOrEqual // Rocket and sticky speed: the same speed ranges as Momentum Mod
+{
+"lessEqualVar" "$nearcolor"
+"greaterVar" "$lowcolor"
+"srcVar1" "$nearstart"
+"srcVar2" "$speed"
+"resultVar" "$rangecolor"
+}
+LessOrEqual
+{
+"lessEqualVar" "$goodcolor"
+"greaterVar" "$rangecolor"
+"srcVar1" "$goodstart"
+"srcVar2" "$speed"
+"resultVar" "$rangecolor"
+}
+LessOrEqual
+{
+"lessEqualVar" "$nearcolor"
+"greaterVar" "$rangecolor"
+"srcVar1" "$goodend"
+"srcVar2" "$speed"
+"resultVar" "$rangecolor"
+}
+LessOrEqual
+{
+"lessEqualVar" "$lowcolor"
+"greaterVar" "$rangecolor"
+"srcVar1" "$nearend"
+"srcVar2" "$speed"
+"resultVar" "$rangecolor"
+}
+LessOrEqual // Linear mode or off
+{
+"lessEqualVar" "$offcolor"
+"greaterVar" "$basecolor"
+"srcVar1" "$colormode"
+"srcVar2" "$zero"
+"resultVar" "$basecolor"
+}
+Subtract // Use them if they are turned on for this class
+{
+"srcVar1" "$class"
+"srcVar2" "$two"
+"resultVar" "$part"
+}
+Multiply
+{
+"srcVar1" "$part"
+"srcVar2" "$part"
+"resultVar" "$part"
+}
+LessOrEqual
+{
+"lessEqualVar" "$rocketspeed"
+"greaterVar" "$projectile"
+"srcVar1" "$part"
+"srcVar2" "$zero"
+"resultVar" "$projectile"
+}
+LessOrEqual
+{
+"lessEqualVar" "$rangecolor"
+"greaterVar" "$basecolor"
+"srcVar1" "$one"
+"srcVar2" "$projectile"
+"resultVar" "$basecolor"
+}
+Subtract // Flash: fade the recent change in speed over time, at any frame rate
+{
+"srcVar1" "$now"
+"srcVar2" "$lastnow"
+"resultVar" "$faded"
+}
+Equals
+{
+"srcVar1" "$now"
+"resultVar" "$lastnow"
+}
+Divide
+{
+"srcVar1" "$faded"
+"srcVar2" "$flashfade"
+"resultVar" "$faded"
+}
+Clamp
+{
+"srcVar1" "$faded"
+"min" "0"
+"max" "1"
+"resultVar" "$faded"
+}
+Subtract
+{
+"srcVar1" "$one"
+"srcVar2" "$faded"
+"resultVar" "$faded"
+}
+Multiply
+{
+"srcVar1" "$trend"
+"srcVar2" "$faded"
+"resultVar" "$trend"
+}
+Divide // Add the new change. 1 is full gain, -1 is full loss
+{
+"srcVar1" "$gained"
+"srcVar2" "$flashchange"
+"resultVar" "$gained"
+}
+Add
+{
+"srcVar1" "$trend"
+"srcVar2" "$gained"
+"resultVar" "$trend"
+}
+Clamp
+{
+"srcVar1" "$trend"
+"min" "-1"
+"max" "1"
+"resultVar" "$trend"
+}
+Abs
+{
+"srcVar1" "$trend"
+"resultVar" "$strength"
+}
+Subtract
+{
+"srcVar1" "$strength"
+"srcVar2" "$flashdead"
+"resultVar" "$strength"
+}
+Multiply
+{
+"srcVar1" "$strength"
+"srcVar2" "$flashscale"
+"resultVar" "$strength"
+}
+Clamp
+{
+"srcVar1" "$strength"
+"min" "0"
+"max" "1"
+"resultVar" "$strength"
+}
+LessOrEqual // No flash when it is turned off
+{
+"lessEqualVar" "$zero"
+"greaterVar" "$strength"
+"srcVar1" "$flash"
+"srcVar2" "$zero"
+"resultVar" "$strength"
+}
+LessOrEqual // Blend from the base color to $gaincolor or $losscolor
+{
+"lessEqualVar" "$gaincolor"
+"greaterVar" "$losscolor"
+"srcVar1" "$zero"
+"srcVar2" "$trend"
+"resultVar" "$colorstep"
+}
+Subtract
+{
+"srcVar1" "$colorstep"
+"srcVar2" "$basecolor"
+"resultVar" "$colorstep"
+}
+Clamp
+{
+"srcVar1" "$zero"
+"min" "$strength"
+"max" "$strength"
+"resultVar" "$blend"
+}
+Multiply
+{
+"srcVar1" "$colorstep"
+"srcVar2" "$blend"
+"resultVar" "$colorstep"
+}
+Add
+{
+"srcVar1" "$basecolor"
+"srcVar2" "$colorstep"
+"resultVar" "$color"
 }
 WrapMinMax // Convert speed to texture frame
 {

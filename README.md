@@ -1,6 +1,6 @@
 # TF2 HUD speedometer
 
-A HUD-based speedometer for Team Fortress 2. It shows your horizontal speed in hu/s.
+A customizable HUD-based speedometer for Team Fortress 2. It shows your horizontal speed in hu/s.
 
 **This is not a full HUD**. You add it to the HUD you already use by copying in two folders and adding one line to a file.
 
@@ -72,22 +72,76 @@ A HUD update may replace `hudplayerclass.res`. If the speedometer disappears, re
   images, `speed1` (ones) to `speed4` (thousands), so move all four together.
 - **Update rate:** `$refreshrate` in all four `xspeed*.vmt` files, in updates per second. Higher is faster but harder to read. TF2 updates movement about 66 times a second, so going above that gains almost nothing. Use the same value in all four files.
 - **Steadiness in the air:** `$airhold` in all four `xspeed*.vmt` files is the largest variance in hu/s^2 to ignore (25 means 5 hu/s). Set it to 0 to show every change at the expense of a more jittery output.
-- **Delay on doubtful changes:** most sudden changes show right away. `$jumpwait` in all four `xspeed*.vmt` files is how long to wait when one might be a false reading, in milliseconds squared (441 means 21 ms). Going lower is faster, but crouching in the air may cause brief dips.
+- **Delay on doubtful changes:** most sudden changes show right away. `$jumpwait` in all four `xspeed*.vmt` files is how long to wait when one might be a false reading, in ms^2 (441 means 21 ms). Lower is faster, but crouching in the air may cause brief dips.
+- **Color:** see [Color modes](#color-modes).
 - **Digit style:** the digit images are in `xspeed.vtf`.
 
 **Known limit:** speed is worked out from the direction of travel (horizontal), so it will display a lower speed than expected on slopes.
 
+### Color modes
+
+The settings are at the top of all four `xspeed*.vmt` files. Use the same values in all four, then run `hud_reloadscheme` in the console to see changes.
+
+| `$colormode` | What it does |
+|---|---|
+| 0 | Off. The digits stay white |
+| 1 (default) | Linear. White up to your class's running speed, then shifts to green at 1.2 times that (the most TF2 allows when bhopping), blue at 1200 hu/s and purple at 3500 hu/s |
+
+### Momentum Mod RocketSpeed / StickySpeed port
+
+Two more settings show when you move about as fast as your own projectiles, which helps with timing them on jump maps for syncs. Both are off by default. 
+Set one to 1 to use it instead of `$colormode` for that class (other classes will still use their selected `$colormode`, as in these modes will only affect Soldier and Demo and not mess with the other classes speedometer colors):
+
+| Setting | Class | Blue from | Green | Blue up to |
+|---|---|---|---|---|
+| `$rocketspeed` | Soldier, for stock rockets (1100 hu/s) | 850 | 1050 to 1150 | 1350 |
+| `$stickyspeed` | Demoman, for uncharged stickies (900 hu/s) | 700 | 860 to 910 | 1200 |
+
+Both settings need the [class configs](#class-configs), because that is how the speedometer knows your class.
+Ported from [Momentum Mod](https://momentum-mod.org).
+
+### Flash
+
+`$flash` works with any mode. When it is 1 (default), the digits flash light blue when you gain speed and red when you lose it. Set it to 0 to turn it off.
+
+### Other settings
+
+- **Colors:** every setting ending in `color` is red, green and blue from 0 to 1.
+- **Linear mode:** `$slowspeed` is the running speed to use when no class speed is set up (see below). `$bhoplimit` is where green is reached, as a multiple of running speed. `$breakspeed` and `$topspeed` are the speeds for blue and purple.
+- **Rocket and sticky speed:** the settings starting with `$rocket` and `$sticky` and ending in `start` or `end` are where the color changes. 
+- **Flash:** `$flashchange` is how much speed you need to gain or lose for a full flash, in hu/s. Lower is more sensitive. `$flashfade` is how fast it fades, in ms.
+
+## Class configs
+
+Without this step, linear mode uses Soldier's speed (240) for every class, and `$rocketspeed` and `$stickyspeed` do nothing.
+
+TF2 runs a config file each time you pick a class. Add one line to the end of each file in `Team Fortress 2\tf\cfg\`. If a file doesn't exist, create it. If you use mastercomfig, use the class files in `tf\cfg\overrides\` instead.
+
+| File | Line to add | Running speed |
+|---|---|---|
+| `scout.cfg` | `r_cheapwaterstart -0.001` | 400 |
+| `soldier.cfg` | `r_cheapwaterstart -0.002` | 240 |
+| `pyro.cfg` | `r_cheapwaterstart -0.003` | 300 |
+| `demoman.cfg` | `r_cheapwaterstart -0.004` | 280 |
+| `heavyweapons.cfg` | `r_cheapwaterstart -0.005` | 230 |
+| `engineer.cfg` | `r_cheapwaterstart -0.006` | 300 |
+| `medic.cfg` | `r_cheapwaterstart -0.007` | 320 |
+| `sniper.cfg` | `r_cheapwaterstart -0.008` | 300 |
+| `spy.cfg` | `r_cheapwaterstart -0.009` | 320 |
+
+The running speeds are at the top of the `xspeed*.vmt` files (`$scoutspeed` and so on). They don't include weapons that change how fast you run.
+
+## How the signal works
+
+HUD files can't see your class, but they can read the number set by `r_cheapwaterstart`. It is meant for water, so many maps set it too, but never below zero. The speedometer ignores anything that isn't negative and keeps the last signal it got.
+
+The number is in thousandths, so -0.012 means 12:
+
+- **Last digit:** the class, 1 to 9 in the order above.
+- **Digits in front:** on/off switches added together, worth 1, 2, 4, 8 and so on. There is room for 17. The speedometer ignores them, so other HUD parts could use them.
+
 ## Credits
 
-- **Speedometer**, initially created by SgtPugs and further refined by PapaPeach, from [xhud](https://github.com/PapaPeach/xhud). The files in `materials\vgui\replay\thumbnails\speedometer\` are based on xhud with the following changes:
-  - The square root runs 10 passes instead of 2, and only starts from 1 when there is no horizontal movement. Before, moving less than 1 unit per frame (under about 340 hu/s at 340 FPS) showed total speed plus 1.
-  - The upper limit is total speed plus 0.5 instead of plus 1, so it rounds to the nearest unit.
-  - The display refreshes 66 times per second at any frame rate, instead of every set number of frames. All four digits refresh together.
-  - Spots the false readings caused by crouching in the air and hides them. They also throw off the frame time the meter works out, which real speed changes do not.
-  - Corrects for gravity in the air, where the reading used to wobble by several hu/s.
-  - Ignores changes of 5 hu/s or less in the air, so the number holds steady.
-  - Rounds to a whole number before picking digits.
-  - Removed averaging code that had no effect on the display.
-  - Moved speedometer from `hudlayout.res` to the player class panel, so it gets hidden when dead or spectating.
+- **Speedometer**, initially created by SgtPugs and further refined by PapaPeach, this implementation forked from [xhud](https://github.com/PapaPeach/xhud). 
 - Background thread: [Horizontal Velocity HUD Speedometer](https://www.teamfortress.tv/61875/horizontal-velocity-hud-speedometer). Seriously impressive stuff. 
 - Originally put together / tested on / developed for [ahud](https://github.com/n0kk/ahud) by n0kk. 
