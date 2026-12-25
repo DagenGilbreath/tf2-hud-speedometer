@@ -51,7 +51,7 @@ You need a custom HUD that is a normal folder in `Team Fortress 2/tf/custom/`. I
 
 ### If your HUD has no `hudplayerclass.res`
 
-You're using TF2's default HUD. Use a VPK viewer such as [GCFScape](https://nemstools.github.io/pages/GCFScape-Download.html) to open `Team Fortress 2\tf\tf2_misc_dir.vpk`, extract `resource\ui\hudplayerclass.res` into your HUD's `resource\ui\` folder, then do step 3.
+You're using TF2's default HUD. Use [GCFScape](https://nemstools.github.io/pages/GCFScape-Download.html) to open `Team Fortress 2\tf\tf2_misc_dir.vpk`, extract `resource\ui\hudplayerclass.res` into your HUD's `resource\ui\` folder, then do step 3.
 
 ### Updating your HUD
 
@@ -70,7 +70,9 @@ A HUD update may replace `hudplayerclass.res`. If the speedometer disappears, re
 
 - **Position and size:** `xpos`, `ypos`, `wide` and `tall` in `resource\ui\speedometer.res`. The digits are separate
   images, `speed1` (ones) to `speed4` (thousands), so move all four together.
-- **Update rate:** `$maxfpsdiv3` in all four `xspeed*.vmt` files. It counts frames, so higher is slower.
+- **Update rate:** `$refreshrate` in all four `xspeed*.vmt` files, in updates per second. Higher is faster but harder to read. TF2 updates movement about 66 times a second, so going above that gains almost nothing. Use the same value in all four files.
+- **Steadiness in the air:** `$airhold` in all four `xspeed*.vmt` files is the largest variance in hu/s^2 to ignore (25 means 5 hu/s). Set it to 0 to show every change at the expense of a more jittery output.
+- **Delay on doubtful changes:** most sudden changes show right away. `$jumpwait` in all four `xspeed*.vmt` files is how long to wait when one might be a false reading, in milliseconds squared (441 means 21 ms). Going lower is faster, but crouching in the air may cause brief dips.
 - **Digit style:** the digit images are in `xspeed.vtf`.
 
 **Known limit:** speed is worked out from the direction of travel (horizontal), so it will display a lower speed than expected on slopes.
@@ -80,6 +82,12 @@ A HUD update may replace `hudplayerclass.res`. If the speedometer disappears, re
 - **Speedometer**, initially created by SgtPugs and further refined by PapaPeach, from [xhud](https://github.com/PapaPeach/xhud). The files in `materials\vgui\replay\thumbnails\speedometer\` are based on xhud with the following changes:
   - The square root runs 10 passes instead of 2, and only starts from 1 when there is no horizontal movement. Before, moving less than 1 unit per frame (under about 340 hu/s at 340 FPS) showed total speed plus 1.
   - The upper limit is total speed plus 0.5 instead of plus 1, so it rounds to the nearest unit.
+  - The display refreshes 66 times per second at any frame rate, instead of every set number of frames. All four digits refresh together.
+  - Spots the false readings caused by crouching in the air and hides them. They also throw off the frame time the meter works out, which real speed changes do not.
+  - Corrects for gravity in the air, where the reading used to wobble by several hu/s.
+  - Ignores changes of 5 hu/s or less in the air, so the number holds steady.
+  - Rounds to a whole number before picking digits.
+  - Removed averaging code that had no effect on the display.
   - Moved speedometer from `hudlayout.res` to the player class panel, so it gets hidden when dead or spectating.
 - Background thread: [Horizontal Velocity HUD Speedometer](https://www.teamfortress.tv/61875/horizontal-velocity-hud-speedometer). Seriously impressive stuff. 
 - Originally put together / tested on / developed for [ahud](https://github.com/n0kk/ahud) by n0kk. 

@@ -24,22 +24,37 @@ $half 0.5
 $initguess 1
 $right 0.0
 $guessholder 0.0
-$timercount 0
-$timer1 0
-$timer2 0
-$timer3 0
-$timer4 0
-$timer5 0
-$five 5
-$four 4
-$three 3
-$two 2
 $one 1
 $tiny 0.0001
-$timersumtemp 0
-$timersum 0
-$timeravg 0
-$maxfpsdiv3 10
+$refreshrate 66
+$clock 0.0
+$lastclock 0.0
+$clockdiff 0.0
+$airhold 25 // ignore changes up to 5 hu/s in the air (5 x 5)
+$jumplimit 625 // changes over 25 hu/s count as sudden (25 x 25)
+$jumpwait 441 // show a doubtful sudden change after 21 ms (21 x 21)
+$dttrust 0.01 // frame time may be off by 10% (0.1 x 0.1)
+$sizetrust 0.0225 // sudden changes under 15% are doubtful (0.15 x 0.15)
+$dtblend 0.1
+$dtusual 0.005
+$dtoff 0.0
+$dtoff2 0.0
+$dtlimit 0.0
+$sizelimit 0.0
+$gravstep 6
+$dtsquared 0.0
+$dt 0.01
+$dttemp 0.0
+$gravfix 0.0
+$reading 0.0
+$smallshow 0.0
+$bigshow 0.0
+$now 0.0
+$since 0.0
+$waiting 0.0
+$waited 0.0
+$holdlimit 0.0
+$change 0.0
 $playerspeed .0
 $playerspeed2 .0
 $frametime .0
@@ -373,6 +388,91 @@ Multiply
 "srcVar2" "$right"
 "resultVar" "$guessholder"
 }
+Clamp // Frame time, by square root. Starts from the usual frame time, so two passes are enough
+{
+"srcVar1" "$frametime"
+"min" "0.0000001"
+"max" "0.01"
+"resultVar" "$dtsquared"
+}
+Equals
+{
+"srcVar1" "$dtusual"
+"resultVar" "$dt"
+}
+Divide
+{
+"srcVar1" "$dtsquared"
+"srcVar2" "$dt"
+"resultVar" "$dttemp"
+}
+Add
+{
+"srcVar1" "$dt"
+"srcVar2" "$dttemp"
+"resultVar" "$dttemp"
+}
+Multiply
+{
+"srcVar1" "$half"
+"srcVar2" "$dttemp"
+"resultVar" "$dt"
+}
+Divide
+{
+"srcVar1" "$dtsquared"
+"srcVar2" "$dt"
+"resultVar" "$dttemp"
+}
+Add
+{
+"srcVar1" "$dt"
+"srcVar2" "$dttemp"
+"resultVar" "$dttemp"
+}
+Multiply
+{
+"srcVar1" "$half"
+"srcVar2" "$dttemp"
+"resultVar" "$dt"
+}
+Divide // Position is drawn slightly behind velocity, so gravity skews the reading in the air. Correct for it
+{
+"srcVar1" "$subposZ"
+"srcVar2" "$dt"
+"resultVar" "$gravfix"
+}
+Multiply
+{
+"srcVar1" "$gravfix"
+"srcVar2" "$guessholder"
+"resultVar" "$gravfix"
+}
+Divide
+{
+"srcVar1" "$gravfix"
+"srcVar2" "$playerspeed2"
+"resultVar" "$gravfix"
+}
+Multiply
+{
+"srcVar1" "$gravfix"
+"srcVar2" "$gravstep"
+"resultVar" "$gravfix"
+}
+Clamp
+{
+"srcVar1" "$gravfix"
+"min" "-3"
+"max" "3"
+"resultVar" "$gravfix"
+}
+Add
+{
+"srcVar1" "$guessholder"
+"srcVar2" "$gravfix"
+"resultVar" "$guessholder"
+}
 Add // Add 0.5 so the display rounds to the nearest unit
 {
 "srcVar1" "$guessholder"
@@ -392,102 +492,210 @@ Clamp
 "max" "$playerspeed"
 "resultVar" "$guessholder"
 }
-LessOrEqual // Speedometer framerate limit
+LinearRamp // Refresh a fixed number of times per second, at any frame rate
 {
-"lessEqualVar" "$guessholder"
-"greaterVar" "$timer1"
-"srcVar1" "$timercount"
-"srcVar2" "$zero"
-"resultVar" "$timer1"
+"rate" "$refreshrate"
+"initialValue" "0"
+"resultVar" "$clock"
 }
-LessOrEqual
+Int
 {
-"lessEqualVar" "$guessholder"
-"greaterVar" "$timer2"
-"srcVar1" "$timercount"
-"srcVar2" "$one"
-"resultVar" "$timer2"
+"srcVar1" "$clock"
+"resultVar" "$clock"
 }
-LessOrEqual
+Subtract
 {
-"lessEqualVar" "$guessholder"
-"greaterVar" "$timer3"
-"srcVar1" "$timercount"
-"srcVar2" "$two"
-"resultVar" "$timer3"
+"srcVar1" "$clock"
+"srcVar2" "$lastclock"
+"resultVar" "$clockdiff"
 }
-LessOrEqual
+Multiply // Squared, so it also works when the clock restarts on a new map
 {
-"lessEqualVar" "$guessholder"
-"greaterVar" "$timer4"
-"srcVar1" "$timercount"
-"srcVar2" "$three"
-"resultVar" "$timer4"
-}
-LessOrEqual
-{
-"lessEqualVar" "$guessholder"
-"greaterVar" "$timer5"
-"srcVar1" "$timercount"
-"srcVar2" "$four"
-"resultVar" "$timer5"
-}
-Add
-{
-"srcVar1" "$one"
-"srcVar2" "$timercount"
-"resultVar" "$timercount"
-}
-Add
-{
-"srcVar1" "$timer1"
-"srcVar2" "$timer2"
-"resultVar" "$timersumtemp"
-}
-Add
-{
-"srcVar1" "$timersumtemp"
-"srcVar2" "$timer3"
-"resultVar" "$timersumtemp"
-}
-Add
-{
-"srcVar1" "$timersumtemp"
-"srcVar2" "$timer4"
-"resultVar" "$timersumtemp"
-}
-Add
-{
-"srcVar1" "$timersumtemp"
-"srcVar2" "$timer5"
-"resultVar" "$timersum"
-}
-Divide
-{
-"srcVar1" "$timersum"
-"srcVar2" "$five"
-"resultVar" "$timeravg"
+"srcVar1" "$clockdiff"
+"srcVar2" "$clockdiff"
+"resultVar" "$clockdiff"
 }
 Equals
 {
+"srcVar1" "$clock"
+"resultVar" "$lastclock"
+}
+Int // Whole number plus 0.5, so float rounding cannot make one digit disagree with the others
+{
 "srcVar1" "$guessholder"
-"resultVar" "$timeravg"
+"resultVar" "$reading"
+}
+Add
+{
+"srcVar1" "$reading"
+"srcVar2" "$half"
+"resultVar" "$reading"
+}
+Subtract
+{
+"srcVar1" "$reading"
+"srcVar2" "$speed"
+"resultVar" "$change"
+}
+Multiply
+{
+"srcVar1" "$change"
+"srcVar2" "$change"
+"resultVar" "$change"
+}
+LessOrEqual // Small changes: in the air, ignore the ones within $airhold. On flat ground, show every change
+{
+"lessEqualVar" "$zero"
+"greaterVar" "$airhold"
+"srcVar1" "$posz2"
+"srcVar2" "$tiny"
+"resultVar" "$holdlimit"
 }
 LessOrEqual
 {
 "lessEqualVar" "$speed"
-"greaterVar" "$guessholder"
-"srcVar1" "$timercount"
-"srcVar2" "$maxfpsdiv3"
-"resultVar" "$speed"
+"greaterVar" "$reading"
+"srcVar1" "$change"
+"srcVar2" "$holdlimit"
+"resultVar" "$smallshow"
+}
+LessOrEqual // Keep the shown speed until the clock moves on
+{
+"lessEqualVar" "$speed"
+"greaterVar" "$smallshow"
+"srcVar1" "$clockdiff"
+"srcVar2" "$zero"
+"resultVar" "$smallshow"
+}
+LinearRamp // Sudden changes: time how long they have lasted
+{
+"rate" "1000"
+"initialValue" "0"
+"resultVar" "$now"
 }
 LessOrEqual
 {
-"lessEqualVar" "$timercount"
+"lessEqualVar" "$now"
+"greaterVar" "$since"
+"srcVar1" "$waiting"
+"srcVar2" "$zero"
+"resultVar" "$since"
+}
+LessOrEqual
+{
+"lessEqualVar" "$zero"
+"greaterVar" "$one"
+"srcVar1" "$change"
+"srcVar2" "$jumplimit"
+"resultVar" "$waiting"
+}
+Subtract
+{
+"srcVar1" "$now"
+"srcVar2" "$since"
+"resultVar" "$waited"
+}
+Multiply
+{
+"srcVar1" "$waited"
+"srcVar2" "$waited"
+"resultVar" "$waited"
+}
+Subtract // Crouching in the air gives a false reading and also throws off the frame time. Show a sudden change at once if the frame time looks normal
+{
+"srcVar1" "$dt"
+"srcVar2" "$dtusual"
+"resultVar" "$dtoff"
+}
+Multiply
+{
+"srcVar1" "$dtoff"
+"srcVar2" "$dtoff"
+"resultVar" "$dtoff2"
+}
+Multiply
+{
+"srcVar1" "$dtusual"
+"srcVar2" "$dtusual"
+"resultVar" "$dtlimit"
+}
+Multiply
+{
+"srcVar1" "$dtlimit"
+"srcVar2" "$dttrust"
+"resultVar" "$dtlimit"
+}
+LessOrEqual
+{
+"lessEqualVar" "$reading"
+"greaterVar" "$speed"
+"srcVar1" "$dtoff2"
+"srcVar2" "$dtlimit"
+"resultVar" "$bigshow"
+}
+Multiply // Too small to be sure (under 15%), so wait
+{
+"srcVar1" "$speed"
+"srcVar2" "$speed"
+"resultVar" "$sizelimit"
+}
+Multiply
+{
+"srcVar1" "$sizelimit"
+"srcVar2" "$sizetrust"
+"resultVar" "$sizelimit"
+}
+LessOrEqual
+{
+"lessEqualVar" "$speed"
+"greaterVar" "$bigshow"
+"srcVar1" "$change"
+"srcVar2" "$sizelimit"
+"resultVar" "$bigshow"
+}
+LessOrEqual // Show it anyway once it has lasted $jumpwait
+{
+"lessEqualVar" "$reading"
+"greaterVar" "$bigshow"
+"srcVar1" "$jumpwait"
+"srcVar2" "$waited"
+"resultVar" "$bigshow"
+}
+Multiply // Learn the usual frame time from normal frames, while moving
+{
+"srcVar1" "$dtoff"
+"srcVar2" "$dtblend"
+"resultVar" "$dtoff"
+}
+LessOrEqual
+{
+"lessEqualVar" "$dtoff"
 "greaterVar" "$zero"
-"srcVar1" "$timercount"
-"srcVar2" "$maxfpsdiv3"
-"resultVar" "$timercount"
+"srcVar1" "$change"
+"srcVar2" "$jumplimit"
+"resultVar" "$dtoff"
+}
+LessOrEqual
+{
+"lessEqualVar" "$zero"
+"greaterVar" "$dtoff"
+"srcVar1" "$playerspeed2"
+"srcVar2" "$const_hund"
+"resultVar" "$dtoff"
+}
+Add
+{
+"srcVar1" "$dtusual"
+"srcVar2" "$dtoff"
+"resultVar" "$dtusual"
+}
+LessOrEqual
+{
+"lessEqualVar" "$smallshow"
+"greaterVar" "$bigshow"
+"srcVar1" "$change"
+"srcVar2" "$jumplimit"
+"resultVar" "$speed"
 }
 Divide // Convert speed to texture frame
 {
