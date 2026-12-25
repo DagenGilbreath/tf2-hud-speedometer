@@ -6,13 +6,13 @@ A customizable HUD-based speedometer for Team Fortress 2. It shows your horizont
 
 ## Screenshots
 
-Running at 300 hu/s:
+From 0 to 3500 hu/s as Soldier with [linear colors](#color-modes):
 
-![Speedometer reading 0300](screenshots/running.jpg)
+![Digits counting from 0000 to 3500, going from white to green, blue and purple](screenshots/speedup.gif)
 
-Standing still:
+In game, running at 300 hu/s as Sniper:
 
-![Speedometer reading 0000](screenshots/standing.jpg)
+![Speedometer reading 0300 near the bottom of the screen](screenshots/running.jpg)
 
 ## Install
 
@@ -87,6 +87,10 @@ The settings are at the top of all four `xspeed*.vmt` files. Use the same values
 | 0 | Off. The digits stay white |
 | 1 (default) | Linear. White up to your class's running speed, then shifts to green at 1.2 times that (the most TF2 allows when bhopping), blue at 1200 hu/s and purple at 3500 hu/s |
 
+Linear colors for Soldier:
+
+![Digits going from white at 240 to green at 288, blue at 1200 and purple at 3500](screenshots/linear.png)
+
 ### Momentum Mod RocketSpeed / StickySpeed port
 
 Two more settings show when you move about as fast as your own projectiles, which helps with timing them on jump maps for syncs. Both are off by default. 
@@ -97,12 +101,16 @@ Set one to 1 to use it instead of `$colormode` for that class (other classes wil
 | `$rocketspeed` | Soldier, for stock rockets (1100 hu/s) | 850 | 1050 to 1150 | 1350 |
 | `$stickyspeed` | Demoman, for uncharged stickies (900 hu/s) | 700 | 860 to 910 | 1200 |
 
+![Rocket speed and sticky speed colors: white, blue, green, blue, then white](screenshots/projectiles.png)
+
 Both settings need the [class configs](#class-configs), because that is how the speedometer knows your class.
 Ported from [Momentum Mod](https://momentum-mod.org).
 
 ### Flash
 
 `$flash` works with any mode. When it is 1 (default), the digits flash light blue when you gain speed and red when you lose it. Set it to 0 to turn it off.
+
+![Digits flashing light blue after a speed gain and red while slowing down](screenshots/flash.gif)
 
 ### Other settings
 
@@ -131,6 +139,10 @@ TF2 runs a config file each time you pick a class. Add one line to the end of ea
 
 The running speeds are at the top of the `xspeed*.vmt` files (`$scoutspeed` and so on). They don't include weapons that change how fast you run.
 
+Once this is set up, the color of a speed depends on your class. This is 320 hu/s:
+
+![320 hu/s is green for Heavy and Soldier, paler for Demoman and Pyro, and white for Medic](screenshots/classes.png)
+
 ## How the signal works
 
 HUD files can't see your class, but they can read the number set by `r_cheapwaterstart`. It is meant for water, so many maps set it too, but never below zero. The speedometer ignores anything that isn't negative and keeps the last signal it got.
@@ -144,4 +156,3 @@ The number is in thousandths, so -0.012 means 12:
 
 - **Speedometer**, initially created by SgtPugs and further refined by PapaPeach, this implementation forked from [xhud](https://github.com/PapaPeach/xhud). 
 - Background thread: [Horizontal Velocity HUD Speedometer](https://www.teamfortress.tv/61875/horizontal-velocity-hud-speedometer). Seriously impressive stuff. 
-- Originally put together / tested on / developed for [ahud](https://github.com/n0kk/ahud) by n0kk. 
