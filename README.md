@@ -4,6 +4,16 @@ A HUD-based speedometer for Team Fortress 2. It shows your horizontal speed in h
 
 **This is not a full HUD**. You add it to the HUD you already use by copying in two folders and adding one line to a file.
 
+## Screenshots
+
+Running at 300 hu/s:
+
+![Speedometer reading 0300](screenshots/running.jpg)
+
+Standing still:
+
+![Speedometer reading 0000](screenshots/standing.jpg)
+
 ## Install
 
 You need a custom HUD that is a normal folder in `Team Fortress 2/tf/custom/`. If yours is a single `.vpk` file, extract it to a folder first and move the `.vpk` out of `custom`.
